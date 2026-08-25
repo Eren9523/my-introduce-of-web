@@ -285,23 +285,18 @@ export default function WebAgentChat() {
         </div>
         <div className="flex items-center gap-3">
           {user ? (
-            <div className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 bg-white/70 backdrop-blur-md border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 shadow-xs">
-              <div className="w-5 h-5 rounded-lg bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center text-[11px] font-black shadow-xs">
+            <div className="flex items-center gap-2 pl-1.5 pr-3 py-1 bg-white/15 hover:bg-white/30 backdrop-blur-xl border border-white/40 text-slate-800 rounded-full text-xs font-semibold shadow-[0_4px_20px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.7)]">
+              <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center text-xs font-black shadow-xs ring-1 ring-white/60">
                 {user.username.charAt(0).toUpperCase()}
               </div>
-              <span className="text-slate-800">{user.username}</span>
-              {isAdmin && (
-                <span className="text-[10px] bg-indigo-50 text-indigo-600 border border-indigo-200/60 px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5">
-                  <ShieldCheck className="w-3 h-3 text-indigo-600" /> 管理员
-                </span>
-              )}
+              <span className="text-slate-800 font-bold">{user.username}</span>
             </div>
           ) : (
             <button
               onClick={() => openAuthModal('login')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white/15 hover:bg-white/35 backdrop-blur-xl border border-white/40 hover:border-white/70 text-slate-700 hover:text-indigo-600 rounded-full text-xs font-bold transition-all shadow-[0_4px_20px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.7)]"
             >
-              <LogIn className="w-3.5 h-3.5" />
+              <LogIn className="w-3.5 h-3.5 text-indigo-600" />
               登录账号
             </button>
           )}

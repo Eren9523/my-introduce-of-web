@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
   EXPERIENCES, 
   EDUCATION, 
@@ -39,7 +39,7 @@ const DEFAULT_SKILLS: SkillCategory[] = [
   { category: '技术栈', items: ['React', 'TypeScript', 'Node.js', 'Python'] }
 ];
 
-const DEFAULT_PROFILE_DATA: ProfileData = {
+export const DEFAULT_PROFILE_DATA: ProfileData = {
   statusText: '正在寻找实习机会',
   statusType: 'internship',
   heroGreeting: '你好, 我是',
@@ -63,6 +63,9 @@ const STORAGE_KEY = 'qp_portfolio_profile_data_v1';
 
 interface ProfileContextType {
   profile: ProfileData;
+  isLoading: boolean;
+  isSyncing: boolean;
+  lastSyncedAt: Date | null;
   updateStatus: (statusText: string, statusType?: ProfileData['statusType']) => void;
   updateHero: (data: Partial<Pick<ProfileData, 'heroGreeting' | 'heroTitle' | 'heroBio' | 'heroStats'>>) => void;
   updateAbout: (data: { aboutBio?: string; skills?: SkillCategory[] }) => void;
@@ -71,7 +74,9 @@ interface ProfileContextType {
   updateExperiences: (experiences: Experience[]) => void;
   updateCampusExperiences: (campusExperiences: CampusExperience[]) => void;
   updateAwards: (awards: Award[]) => void;
+  saveProfileDirectly: (newProfile: ProfileData) => Promise<boolean>;
   resetToDefault: () => void;
+  refreshFromCloud: () => Promise<void>;
 }
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
@@ -90,13 +95,70 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return DEFAULT_PROFILE_DATA;
   });
 
-  const saveProfile = (newProfile: ProfileData) => {
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+
+  // Fetch initial profile from cloud/database API on mount
+  const refreshFromCloud = useCallback(async () => {
+    try {
+      const res = await fetch('/api/profile');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.profile && typeof data.profile === 'object') {
+          const merged = { ...DEFAULT_PROFILE_DATA, ...data.profile };
+          setProfile(merged);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          setLastSyncedAt(new Date());
+        }
+      }
+    } catch (err) {
+      console.warn('Could not fetch cloud profile data:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshFromCloud();
+  }, [refreshFromCloud]);
+
+  // Sync to database and localStorage
+  const saveProfileDirectly = async (newProfile: ProfileData): Promise<boolean> => {
     setProfile(newProfile);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfile));
     } catch (e) {
-      console.error('Failed to save profile data', e);
+      console.error('Failed to save profile to local storage', e);
     }
+
+    // Sync to Cloud API
+    setIsSyncing(true);
+    try {
+      const token = localStorage.getItem('log_token') || '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json'
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const res = await fetch('/api/profile', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(newProfile)
+      });
+
+      if (res.ok) {
+        setLastSyncedAt(new Date());
+        setIsSyncing(false);
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to sync profile to cloud API:', e);
+    }
+    setIsSyncing(false);
+    return false;
   };
 
   const updateStatus = (statusText: string, statusType?: ProfileData['statusType']) => {
@@ -105,7 +167,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       statusText,
       statusType: statusType || profile.statusType
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateHero = (data: Partial<Pick<ProfileData, 'heroGreeting' | 'heroTitle' | 'heroBio' | 'heroStats'>>) => {
@@ -113,7 +175,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...profile,
       ...data
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateAbout = (data: { aboutBio?: string; skills?: SkillCategory[] }) => {
@@ -122,7 +184,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       aboutBio: data.aboutBio !== undefined ? data.aboutBio : profile.aboutBio,
       skills: data.skills !== undefined ? data.skills : profile.skills,
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateEducation = (education: Education[]) => {
@@ -130,7 +192,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...profile,
       education
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateInterest = (data: { interestTitle?: string; interestBio?: string }) => {
@@ -139,7 +201,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       interestTitle: data.interestTitle !== undefined ? data.interestTitle : profile.interestTitle,
       interestBio: data.interestBio !== undefined ? data.interestBio : profile.interestBio,
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateExperiences = (experiences: Experience[]) => {
@@ -147,7 +209,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...profile,
       experiences
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateCampusExperiences = (campusExperiences: CampusExperience[]) => {
@@ -155,7 +217,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...profile,
       campusExperiences
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const updateAwards = (awards: Award[]) => {
@@ -163,17 +225,20 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...profile,
       awards
     };
-    saveProfile(updated);
+    saveProfileDirectly(updated);
   };
 
   const resetToDefault = () => {
-    saveProfile(DEFAULT_PROFILE_DATA);
+    saveProfileDirectly(DEFAULT_PROFILE_DATA);
   };
 
   return (
     <ProfileContext.Provider
       value={{
         profile,
+        isLoading,
+        isSyncing,
+        lastSyncedAt,
         updateStatus,
         updateHero,
         updateAbout,
@@ -182,7 +247,9 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateExperiences,
         updateCampusExperiences,
         updateAwards,
+        saveProfileDirectly,
         resetToDefault,
+        refreshFromCloud
       }}
     >
       {children}
