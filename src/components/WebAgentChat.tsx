@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Send, Bot, User, ArrowLeft, RefreshCw, Sparkles, MessageSquare, Lock, X } from 'lucide-react';
+import { Send, Bot, User as UserIcon, ArrowLeft, RefreshCw, Sparkles, MessageSquare, Lock, X, LogIn, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useAuth } from '../context/AuthContext';
 
 interface Message {
   role: 'user' | 'model';
@@ -11,6 +12,7 @@ interface Message {
 }
 
 export default function WebAgentChat() {
+  const { user, token, isLoggedIn, isAdmin, openAuthModal } = useAuth();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -161,7 +163,8 @@ export default function WebAgentChat() {
     if (!input.trim() || isLoading) return;
 
     const userMessageCount = messages.filter(m => m.role === 'user').length;
-    if (userMessageCount >= 3 && !authKey) {
+    // Logged in users or users with authKey can continue
+    if (userMessageCount >= 3 && !authKey && !isLoggedIn) {
       setShowAuthModal(true);
       return;
     }
@@ -179,24 +182,29 @@ export default function WebAgentChat() {
     setIsLoading(true);
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: userMessage,
           history: messages,
-          authKey,
+          authKey: authKey || (user ? 'LOGGED_IN_USER' : ''),
           model: modelName
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json() as any;
-        if (errorData.needsAuth) {
+        if (errorData.needsAuth && !isLoggedIn) {
           setShowAuthModal(true);
           // 撤回刚添加的 userMessage，因为后端拒绝了
           setMessages(prev => prev.slice(0, -1));
-          throw new Error('需要授权码才能继续使用');
+          throw new Error('需要授权码或登录账户才能继续使用');
         }
         throw new Error(errorData.error || '发送失败');
       }
@@ -275,13 +283,36 @@ export default function WebAgentChat() {
             </div>
           </div>
         </div>
-        <button 
-          onClick={resetChat}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>清除记录</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {user ? (
+            <div className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 bg-white/70 backdrop-blur-md border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 shadow-xs">
+              <div className="w-5 h-5 rounded-lg bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center text-[11px] font-black shadow-xs">
+                {user.username.charAt(0).toUpperCase()}
+              </div>
+              <span className="text-slate-800">{user.username}</span>
+              {isAdmin && (
+                <span className="text-[10px] bg-indigo-50 text-indigo-600 border border-indigo-200/60 px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5">
+                  <ShieldCheck className="w-3 h-3 text-indigo-600" /> 管理员
+                </span>
+              )}
+            </div>
+          ) : (
+            <button
+              onClick={() => openAuthModal('login')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              登录账号
+            </button>
+          )}
+          <button 
+            onClick={resetChat}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>清除记录</span>
+          </button>
+        </div>
       </header>
 
       {/* Messages */}

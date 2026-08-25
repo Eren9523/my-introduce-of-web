@@ -4,6 +4,7 @@ import { Brain, Lock, User, UserPlus, LogOut, Code, Send, Trash2, MessageSquare,
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import TideBackground from './TideBackground';
+import { useAuth } from '../context/AuthContext';
 
 const compressImage = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -134,17 +135,10 @@ const formatToBeijingDateShort = (timeStr: string) => {
 };
 
 export default function PersonalNotebook({ preview = false }: { preview?: boolean }) {
-  const [user, setUser] = useState<UserPayload | null>(null);
+  const { user, token, isLoggedIn, isAdmin, openAuthModal, logout } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
-  // Auth Form State
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-
   // New Post State
   const [newPostContent, setNewPostContent] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -158,31 +152,6 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
   const [newTodoContent, setNewTodoContent] = useState('');
 
   useEffect(() => {
-    // Check local storage for user and token on mount
-    const storedUser = localStorage.getItem('log_user');
-    const storedToken = localStorage.getItem('log_token');
-
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        localStorage.removeItem('log_user');
-      }
-    } else if (storedToken && storedToken.includes('.')) {
-      try {
-        let base64 = storedToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        while (base64.length % 4) base64 += '=';
-        const payloadStr = atob(base64);
-        const payload = JSON.parse(payloadStr);
-        if (payload && payload.userId) {
-          setUser(payload);
-          localStorage.setItem('log_user', JSON.stringify(payload));
-        }
-      } catch (e) {
-        // Token was not decodable
-      }
-    }
-
     fetchPosts();
     fetchTodos();
   }, []);
@@ -217,92 +186,18 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
     }
   };
 
-  const getToken = () => localStorage.getItem('log_token');
+  const getToken = () => token || localStorage.getItem('log_token') || '';
 
   const requireAuth = (callback: () => void) => {
     if (!user) {
-      setIsAuthModalOpen(true);
+      openAuthModal('login');
       return;
     }
     callback();
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError('');
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      });
-      const data: any = await res.json().catch(() => ({ error: "网络响应异常，无法解析" }));
-      if (!res.ok) throw new Error(data.error || "请求失败");
-      
-      localStorage.setItem('log_token', data.token);
-      if (data.user) {
-        localStorage.setItem('log_user', JSON.stringify(data.user));
-        setUser(data.user);
-      }
-      setIsAuthModalOpen(false);
-      setUsername('');
-      setPassword('');
-    } catch (err: any) {
-      setAuthError(err.message);
-    }
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError('');
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      });
-      const data: any = await res.json().catch(() => ({ error: "网络响应异常，无法解析" }));
-      if (!res.ok) throw new Error(data.error || "请求失败");
-
-      localStorage.setItem('log_token', data.token);
-      if (data.user) {
-        localStorage.setItem('log_user', JSON.stringify(data.user));
-        setUser(data.user);
-      }
-      setIsAuthModalOpen(false);
-      setUsername('');
-      setPassword('');
-    } catch (err: any) {
-      setAuthError(err.message);
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    try {
-      const res = await fetch('/api/auth/guest', { method: 'POST' });
-      let data: any = {};
-      try {
-        data = await res.json();
-      } catch (err) {
-        data = { error: "网络响应异常" };
-      }
-      if (!res.ok) throw new Error(data.error);
-
-      localStorage.setItem('log_token', data.token);
-      if (data.user) {
-        localStorage.setItem('log_user', JSON.stringify(data.user));
-        setUser(data.user);
-      }
-      setIsAuthModalOpen(false);
-    } catch (err: any) {
-      console.error(err);
-    }
-  };
-
   const handleLogout = () => {
-    localStorage.removeItem('log_token');
-    localStorage.removeItem('log_user');
-    setUser(null);
+    logout();
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -609,7 +504,7 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
               </div>
             ) : (
               <button 
-                onClick={() => setIsAuthModalOpen(true)}
+                onClick={() => openAuthModal('login')}
                 className="flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 px-4 py-1.5 rounded-md transition-all border border-indigo-200"
               >
                 <Lock className="w-4 h-4" />
@@ -915,118 +810,6 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
           </div>
         )}
       </div>
-
-      {/* Auth Modal */}
-      <AnimatePresence>
-        {isAuthModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-          >
-            <motion.div 
-              initial={{ scale: 0.95, y: 10 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 10 }}
-              className="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden"
-            >
-              <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <div className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                  <Brain className="w-5 h-5 text-indigo-600" /> 身份认证
-                </div>
-                <button onClick={() => setIsAuthModalOpen(false)} className="text-slate-400 hover:text-slate-800 transition-colors cursor-pointer bg-slate-100 hover:bg-slate-200 rounded-full p-1.5">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-8">
-                {/* Tabs */}
-                <div className="flex gap-2 p-1.5 bg-slate-100 rounded-xl mb-8">
-                  <button 
-                    onClick={() => setAuthMode('login')}
-                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${authMode === 'login' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    登录
-                  </button>
-                  <button 
-                    onClick={() => setAuthMode('register')}
-                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${authMode === 'register' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    注册
-                  </button>
-                </div>
-
-                {authError && (
-                  <div className="mb-6 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-sm font-medium">
-                    {authError}
-                  </div>
-                )}
-
-                <form onSubmit={authMode === 'login' ? handleLogin : handleRegister} className="space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-2">用户名</label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input 
-                        type="text" 
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="请输入数字、字母或中文"
-                        className="w-full bg-white border border-slate-300 text-slate-800 rounded-xl py-2.5 pl-9 pr-4 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-2">密码</label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input 
-                        type="password" 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="请输入密码"
-                        className="w-full bg-white border border-slate-300 text-slate-800 rounded-xl py-2.5 pl-9 pr-4 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <button 
-                    type="submit"
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all mt-2 flex justify-center items-center gap-2 shadow-sm hover:shadow-md"
-                  >
-                    {authMode === 'login' ? <User className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
-                    {authMode === 'login' ? '立即登录' : '创建账号'}
-                  </button>
-                </form>
-
-                <div className="mt-8 relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200"></div>
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="px-3 bg-white text-slate-400 font-medium">其他方式</span>
-                  </div>
-                </div>
-
-                <div className="mt-6 text-center">
-                  <button 
-                    onClick={handleGuestLogin}
-                    className="text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors"
-                  >
-                    以游客身份快捷访问 &rarr;
-                  </button>
-                  <p className="text-xs text-slate-400 mt-2">
-                    系统将为您分配一个随机游客ID
-                  </p>
-                </div>
-
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }
