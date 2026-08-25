@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'motion/react';
 import { MapPin, ExternalLink, Play, Sparkles } from 'lucide-react';
 import { SiXiaohongshu, SiBilibili, SiTiktok } from 'react-icons/si';
+import { SafeImage } from './SafeImage';
 
 const socialLinks = [
   {
@@ -190,8 +191,9 @@ export default function LifeStyle() {
               transition={{ delay: i * 0.1, duration: 0.6 }}
               className={`relative rounded-3xl overflow-hidden group ${img.span}`}
             >
-              <img 
+              <SafeImage 
                 src={img.src} 
+                fallbackSrc="/logo-alt.png"
                 alt={img.alt} 
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />

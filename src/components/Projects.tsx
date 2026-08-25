@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Github, ExternalLink, Code, X } from 'lucide-react';
 import { PROJECTS } from '../constants';
+import { SafeImage } from './SafeImage';
 
 export default function Projects() {
   const [showWebAgentTip, setShowWebAgentTip] = useState(true);
@@ -69,11 +70,11 @@ export default function Projects() {
                 <CardWrapper>
                   <div className="flex flex-col h-full border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                     <div className="aspect-video relative overflow-hidden bg-slate-100 shrink-0">
-                      <img 
+                      <SafeImage 
                         src={project.imageUrl} 
+                        fallbackSrc="/logo.png"
                         alt={project.title}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        referrerPolicy="no-referrer"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
                         <div className="flex items-center gap-2 text-white font-bold text-sm">

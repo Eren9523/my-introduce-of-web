@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Github, Mail, ChevronRight } from 'lucide-react';
+import { SafeImage } from './SafeImage';
 
 export default function Hero() {
   return (
@@ -81,11 +82,11 @@ export default function Hero() {
             className="relative"
           >
             <div className="relative z-10 rounded-2xl overflow-hidden shadow-2xl border-8 border-white group">
-              <img 
+              <SafeImage 
                 src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1000" 
-                alt="Workspace" 
+                fallbackSrc="/logo-alt.png"
+                alt="Workspace & Profile" 
                 className="w-full aspect-[4/5] object-cover group-hover:scale-110 transition-transform duration-1000"
-                referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-indigo-600/10 mix-blend-multiply group-hover:bg-transparent transition-colors duration-500"></div>
               
