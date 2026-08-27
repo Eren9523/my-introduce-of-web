@@ -42,11 +42,11 @@ export interface Education {
 
 export const PROJECTS: Project[] = [
   {
-    id: 'aetherquant',
-    title: 'AetherQuant - AI 量化投研分析平台',
+    id: 'penguinquant',
+    title: 'PenguinQuant - AI 量化投研分析平台',
     description: '面向金融投资与量化研究的智能分析平台，集成多维度数据回测、行情监控及量化策略辅助。',
     tags: ['量化金融', 'AI投研', '数据分析'],
-    link: 'https://aetherquant.eren9523.fun/',
+    link: 'https://penguinquant.eren9523.fun/',
     imageUrl: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1000'
   },
   {
