@@ -156,15 +156,24 @@ export default function CampusAwards() {
                 </div>
                 <h2 className="text-3xl font-bold tracking-tight text-slate-900">获得奖项</h2>
               </div>
-              {isAdmin && (
-                <button
-                  onClick={handleOpenAwardsModal}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-xl border border-amber-200 transition-colors"
+              <div className="flex items-center gap-2">
+                <a
+                  href="#honor-wall"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/10 to-indigo-500/10 hover:from-amber-500/20 hover:to-indigo-500/20 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200/60 transition-all shadow-xs"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  编辑获得奖项
-                </button>
-              )}
+                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                  <span>荣誉墙原件</span>
+                </a>
+                {isAdmin && (
+                  <button
+                    onClick={handleOpenAwardsModal}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-xl border border-amber-200 transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    编辑获得奖项
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid gap-4">

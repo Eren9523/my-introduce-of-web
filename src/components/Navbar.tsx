@@ -42,6 +42,7 @@ export function Navbar() {
     { name: '关于我', href: '#about' },
     { name: '个人项目', href: '#projects' },
     { name: '实习经历', href: '#experience' },
+    { name: '个人荣誉墙', href: '#honor-wall' },
     { name: '探索生活', href: '#life' },
     { name: '个人笔记本', href: '#notebook' }
   ];

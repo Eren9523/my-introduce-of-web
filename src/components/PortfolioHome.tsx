@@ -4,6 +4,7 @@ import About from './About';
 import Projects from './Projects';
 import Experience from './Experience';
 import CampusAwards from './CampusAwards';
+import HonorWall from './HonorWall';
 import Footer from './Footer';
 import LifeStyle from './LifeStyle';
 import { SupportModule } from './SupportModule';
@@ -18,6 +19,7 @@ export default function PortfolioHome() {
         <About />
         <Projects />
         <Experience />
+        <HonorWall />
         <CampusAwards />
         <LifeStyle />
         <PersonalNotebook preview={true} />

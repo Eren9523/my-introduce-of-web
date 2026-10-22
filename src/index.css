@@ -12,3 +12,23 @@
     @apply font-body antialiased;
   }
 }
+
+@keyframes marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-marquee-ltr {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr linear infinite;
+  will-change: transform;
+}
+
+.marquee-row:hover .animate-marquee-ltr {
+  animation-play-state: paused;
+}
