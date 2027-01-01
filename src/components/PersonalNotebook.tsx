@@ -247,7 +247,7 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
           setNewPostContent('');
         } else if (res.status === 401 || res.status === 403) {
           handleLogout();
-          setIsAuthModalOpen(true);
+          openAuthModal('login');
         } else {
           alert(data.error || "请求失败");
         }
@@ -351,7 +351,7 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
           setNewCommentContent('');
         } else if (res.status === 401 || res.status === 403) {
           handleLogout();
-          setIsAuthModalOpen(true);
+          openAuthModal('login');
         } else {
           alert(data.error || "请求失败");
         }
@@ -403,7 +403,7 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
           setNewTodoContent('');
         } else if (res.status === 401 || res.status === 403) {
           handleLogout();
-          setIsAuthModalOpen(true);
+          openAuthModal('login');
         } else {
           alert(data.error || "请求失败");
         }
@@ -453,7 +453,7 @@ export default function PersonalNotebook({ preview = false }: { preview?: boolea
   const displayTodos = preview ? todos.slice(0, 5) : todos;
 
   return (
-    <section id="notebook" className={`min-h-screen ${preview ? 'py-24 border-t border-slate-200' : 'pt-24 pb-12'} bg-transparent text-slate-800 font-sans selection:bg-indigo-500/30 selection:text-indigo-900`}>
+    <section id={preview ? undefined : "notebook"} className={`min-h-screen ${preview ? 'py-24 border-t border-slate-200' : 'pt-24 pb-12'} bg-transparent text-slate-800 font-sans selection:bg-indigo-500/30 selection:text-indigo-900`}>
       
       {!preview && (
         <motion.a 

@@ -40,14 +40,14 @@ const DEFAULT_SKILLS: SkillCategory[] = [
 ];
 
 export const DEFAULT_PROFILE_DATA: ProfileData = {
-  statusText: '正在寻找实习机会',
-  statusType: 'internship',
-  heroGreeting: '你好, 我是',
+  statusText: '正在寻找全职工作',
+  statusType: 'fulltime',
+  heroGreeting: '你好，我是',
   heroTitle: '邱鹏',
-  heroBio: `中南财经政法大学硕士在读，深耕平台运营、用户增长、电商运营及游戏运营/策划领域，同时对 AI 系列产品开发充满热情。目前正积极寻找 2026 年度相关实习机会，期待与您交流。`,
+  heroBio: `中南财经政法大学 2027 届硕士在读。我关注平台运营和用户增长，也喜欢动手做产品，从 AI 写作助手到风电数据分析，再到可以自由探索的 3D 海岛。`,
   heroStats: [
-    { value: '3+', label: '实习经历' },
-    { value: '2+', label: 'AI 落地项目' }
+    { value: '自动', label: '实习经历' },
+    { value: '自动', label: 'AI 应用' }
   ],
   aboutBio: `我是中南财经政法大学的一名硕士研究生，拥有电子商务专业背景。我的职业路径融合了平台运营、产品策略以及对 AI 技术日益增长的热情。我喜欢通过数据驱动决策，并结合 AI 工具提升业务效率。`,
   skills: DEFAULT_SKILLS,
@@ -58,6 +58,22 @@ export const DEFAULT_PROFILE_DATA: ProfileData = {
   campusExperiences: CAMPUS_EXPERIENCES,
   awards: AWARDS
 };
+
+// Migrate only the previous starter copy and published 2026 intro. Leave user edits intact.
+function readProfile(data: Partial<ProfileData>): ProfileData {
+  const merged = { ...DEFAULT_PROFILE_DATA, ...data };
+  if (merged.heroBio === '中南财经政法大学硕士在读，深耕平台运营、用户增长、电商运营及游戏运营/策划领域，同时对 AI 系列产品开发充满热情。目前正积极寻找 2026 年度相关实习机会，期待与您交流。' ||
+      merged.heroBio === '27届中南财经政法大学硕士在读，深耕平台运营、用户增长、电商运营及游戏运营/策划领域，同时对 AI 系列产品开发充满热情。目前正积极寻找 2026 年度相关工作机会，期待与您交流。') {
+    merged.heroBio = DEFAULT_PROFILE_DATA.heroBio;
+  }
+  if (merged.heroGreeting === '你好, 我是') merged.heroGreeting = DEFAULT_PROFILE_DATA.heroGreeting;
+  merged.heroStats = merged.heroStats.map(stat => {
+    if (stat.value === '3+' && stat.label === '实习经历') return DEFAULT_PROFILE_DATA.heroStats[0];
+    if (stat.value === '2+' && stat.label === 'AI 落地项目') return DEFAULT_PROFILE_DATA.heroStats[1];
+    return stat;
+  });
+  return merged;
+}
 
 const STORAGE_KEY = 'qp_portfolio_profile_data_v1';
 
@@ -87,7 +103,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...DEFAULT_PROFILE_DATA, ...parsed };
+        return readProfile(parsed);
       }
     } catch (e) {
       console.error('Failed to load profile data from storage', e);
@@ -106,7 +122,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (res.ok) {
         const data = await res.json();
         if (data && data.profile && typeof data.profile === 'object') {
-          const merged = { ...DEFAULT_PROFILE_DATA, ...data.profile };
+          const merged = readProfile(data.profile);
           setProfile(merged);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
           setLastSyncedAt(new Date());

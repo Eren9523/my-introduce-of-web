@@ -1,15 +1,3 @@
-import { Code, ExternalLink, Mail, MessageSquare, Phone, User, Briefcase, GraduationCap, Github } from 'lucide-react';
-
-export interface Project {
-  id: string;
-  title: string;
-  description: string;
-  tags: string[];
-  link?: string;
-  github?: string;
-  imageUrl?: string;
-}
-
 export interface Experience {
   company: string;
   role: string;
@@ -39,65 +27,6 @@ export interface Education {
   details: string[];
   url?: string;
 }
-
-export const PROJECTS: Project[] = [
-  {
-    id: 'penguinquant',
-    title: 'PenguinQuant - AI 量化投研分析平台',
-    description: '面向金融投资与量化研究的智能分析平台，集成多维度数据回测、行情监控及量化策略辅助。',
-    tags: ['量化金融', 'AI投研', '数据分析'],
-    link: 'https://penguinquant.eren9523.fun/',
-    imageUrl: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'finance-assistant',
-    title: '金融大模型推荐助手',
-    description: '基于大语言模型的智能金融决策与产品推荐助手，提供精准的问答、风险评估与资产配置建议。',
-    tags: ['金融科技', '大模型', '智能推荐'],
-    link: 'https://finance.eren9523.fun/',
-    imageUrl: 'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'web-agent',
-    title: 'Web Agent - 在线 AI 智能代理',
-    description: '极致轻量化、无需部署、随时随地在网页端开启的 AI 助手。主打超快响应速度与极简操作体验，为您提供即时、高效的智能化在线支持。',
-    tags: ['AI/LLM', '在线助手', '生产力'],
-    link: '/chat',
-    imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'ecom-calc',
-    title: 'E-Metric - 电商运营全能计算器',
-    description: '电商专家级的指标分析工具。内置 GMV、CVR、ROI、CPC 等 30+ 核心公式，深度集成跨境电商物流成本与汇率波动模型，助力数据驱动决策。',
-    tags: ['电商', '数据分析', '工具'],
-    link: '/ecom-calc',
-    imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'open-claw',
-    title: '茶茶 Open Claw - 本地 AI 智能体 (文件深控版)',
-    description: '基于 Open Claw 自主代理架构的本地化硬核助手。深度集成底层文件系统，具备极强的环境感知与任务规划能力，支持毫秒级本地文件读写、格式转换与目录自动化管理。',
-    tags: ['AI/LLM', 'Open Claw', '本地自动化'],
-    github: 'https://github.com/Eren9523/SLFP',
-    imageUrl: 'https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'sheet-flow',
-    title: 'SheetFlow - 智能表格自动化',
-    description: '办公自动化神器。基于 SheetJS 架构，实现浏览器端轻量化 Excel 处理。支持 VLOOKUP 批量匹配、自动化数据透视及 90% 常用办公公式的一键生成。',
-    tags: ['数据处理', '办公自动化', '算法'],
-    link: '/sheet-flow',
-    imageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1000'
-  },
-  {
-    id: 'game-social',
-    title: '第九空间 - 个人娱乐平台',
-    description: '一个深度集成的个人娱乐中枢，连接多平台游戏数据，汇聚实时游戏资讯，并搭载专属语音服务器。这是我的第九艺术梦工厂。',
-    tags: ['娱乐', '社区', '个人项目'],
-    link: '/game-platform',
-    imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1000'
-  }
-];
 
 export const EXPERIENCES: Experience[] = [
   {

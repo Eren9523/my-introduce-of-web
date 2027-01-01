@@ -1,155 +1,134 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { Github, ExternalLink, Code, X } from 'lucide-react';
-import { PROJECTS } from '../constants';
-import { SafeImage } from './SafeImage';
+import { useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowUpRight, ArrowLeftRight, Bot, ChevronDown, ChevronUp, FileBadge,
+  Flame, Gamepad2, Github, Grid2X2, Layers, Leaf, List, MessageSquareText,
+  Search, SearchX, Scale, Table2, ChartSpline, X, type LucideIcon,
+} from 'lucide-react';
+import { categories, PROJECTS, type Category, type Project } from '../projects';
+
+const initialSize = 6;
+const motifs: Record<string, LucideIcon> = {
+  erenlink: ArrowLeftRight, cert: FileBadge, agriculture: Leaf, 'game-social': Gamepad2,
+  'topic-hotlist': Flame, 'open-claw': Bot, 'finance-assistant': Scale,
+  'web-agent': MessageSquareText, 'sheet-flow': Table2, 'ecom-calc': ChartSpline,
+};
+
+function Cover({ project }: { project: Project }) {
+  const Icon = motifs[project.id] || Layers;
+  return (
+    <div className="work-art" aria-hidden="true">
+      {project.image ? (
+        <img src={`/portfolio/${project.image}.webp`} loading="lazy" decoding="async" alt="" />
+      ) : (
+        <div className={`work-motif motif-${project.id}`}>
+          <i/><i/><span><Icon strokeWidth={1.65}/></span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Entry({ project, index }: { project: Project; index: number }) {
+  const reduce = useReducedMotion();
+  const url = project.link ?? project.github;
+  const external = !url.startsWith('/');
+  const sourceOnly = !project.link;
+  const label = sourceOnly ? '查看源码' : (project.access || (external ? '在线体验' : '站内体验'));
+  return (
+    <motion.article className="work-entry"
+      layout={reduce ? false : 'position'}
+      initial={reduce ? false : { y: 16, opacity: 0 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px 90px' }}
+      transition={{ duration: .44, delay: (index % 3) * .05, ease: [.2, .72, .2, 1],
+        layout: { type: 'spring', stiffness: 350, damping: 34 } }}>
+      <Cover project={project}/>
+      <div className="work-info">
+        <div className="work-meta"><span>{project.category}</span><span>{project.subtitle}</span></div>
+        <h3>
+          <a aria-label={`${project.title}，${label}`} href={url}
+            target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
+            {project.title}
+            <ArrowUpRight className="work-arrow" size={20} aria-hidden="true"/>
+          </a>
+        </h3>
+        <p>{project.description}</p>
+        <div className="work-foot">
+          <span>{sourceOnly && <Github size={15}/>}{label}</span>
+          {project.github && project.link && (
+            <a href={project.github} target="_blank" rel="noopener noreferrer"
+              aria-label={`${project.title} 的 GitHub 源码`}><Github size={15}/>源码</a>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
 
 export default function Projects() {
-  const [showWebAgentTip, setShowWebAgentTip] = useState(true);
-  const [hasEnteredView, setHasEnteredView] = useState(false);
-
-  useEffect(() => {
-    if (hasEnteredView && showWebAgentTip) {
-      const timer = setTimeout(() => {
-        setShowWebAgentTip(false);
-      }, 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [hasEnteredView, showWebAgentTip]);
+  const [category, setCategory] = useState<Category | '全部'>('全部');
+  const [query, setQuery] = useState('');
+  const [list, setList] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const results = PROJECTS.filter(p => {
+    if (category !== '全部' && category !== p.category) return false;
+    const text = [p.id, p.title, p.subtitle, p.category, p.description, ...p.tags].join(' ').toLowerCase();
+    return terms.every(term => text.includes(term));
+  });
+  const foldable = !list && !terms.length && category === '全部' && results.length > initialSize;
+  const visible = foldable && !expanded ? results.slice(0, initialSize) : results;
 
   return (
-    <section id="projects" className="py-24 bg-transparent">
-      <div className="container mx-auto px-6 max-w-6xl">
-        <div className="flex items-center gap-4 mb-12">
-          <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
-            <Code className="w-6 h-6" />
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight">精选项目</h2>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8">
-          {PROJECTS.map((project, index) => {
-            const isInternal = project.link?.startsWith('/');
-            const targetUrl = project.link || project.github;
-            
-            const CardWrapper = ({ children }: { children: React.ReactNode }) => {
-              if (isInternal && project.link) {
-                return (
-                  <Link to={project.link} className="block h-full group">
-                    {children}
-                  </Link>
-                );
-              }
-              return (
-                <a 
-                  href={targetUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="block h-full group"
-                >
-                  {children}
-                </a>
-              );
-            };
-
-            return (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                viewport={{ once: true }}
-                onViewportEnter={() => {
-                  if (project.id === 'web-agent') {
-                    setHasEnteredView(true);
-                  }
-                }}
-                className="h-full relative"
-              >
-                <CardWrapper>
-                  <div className="flex flex-col h-full border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                    <div className="aspect-video relative overflow-hidden bg-slate-100 shrink-0">
-                      <SafeImage 
-                        src={project.imageUrl} 
-                        fallbackSrc="/logo.png"
-                        alt={project.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
-                        <div className="flex items-center gap-2 text-white font-bold text-sm">
-                          <span>查看详情</span>
-                          <ExternalLink className="w-4 h-4" />
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="p-6 flex flex-col flex-1">
-                      <h3 className="text-xl font-bold mb-2 group-hover:text-indigo-600 transition-colors">
-                        {project.title}
-                      </h3>
-                      <p className="text-slate-600 mb-6 line-clamp-3 leading-relaxed">
-                        {project.description}
-                      </p>
-                      <div className="flex flex-wrap gap-2 mt-auto">
-                        {project.tags.map(tag => (
-                          <span key={tag} className="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-full">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </CardWrapper>
-
-                <AnimatePresence>
-                  {project.id === 'web-agent' && showWebAgentTip && (
-                    <div className="absolute -top-16 left-0 right-0 flex justify-center z-20 pointer-events-none">
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ 
-                          opacity: { duration: 0.3 }, 
-                          scale: { duration: 0.3 },
-                          y: { duration: 1.5, repeat: Infinity, ease: "easeInOut" }
-                        }}
-                        className="relative bg-white/90 backdrop-blur-md shadow-xl rounded-2xl py-2 pl-2 pr-9 border border-indigo-100/50 flex items-center shadow-indigo-100/50 max-w-max pointer-events-auto"
-                      >
-                        {/* Downward pointing arrow */}
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white/90 backdrop-blur-md border-b border-r border-indigo-100/50 rotate-45" />
-                        
-                        {/* Q version pet */}
-                        <span className="text-3xl mr-2 drop-shadow-md leading-none">🥳</span>
-                        
-                        <span className="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500 whitespace-nowrap">
-                          快来点击，试用一下项目吧~
-                        </span>
-                        
-                        <button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setShowWebAgentTip(false);
-                          }}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-slate-50"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </motion.div>
-                    </div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
-          
-          {/* Placeholder for future projects */}
-          <div className="border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center p-12 text-slate-400 group hover:border-indigo-200 hover:text-slate-500 transition-colors">
-             <Code className="w-12 h-12 mb-4 opacity-20 group-hover:opacity-40 transition-opacity" />
-             <p className="font-medium">更多项目正在开发中...</p>
+    <section ref={section} id="projects" className="works" aria-labelledby="projects-title">
+      <div className="site-width">
+        <div className="works-heading">
+          <h2 id="projects-title">个人项目<sup>{PROJECTS.length}</sup></h2>
+          <div className="display-tools">
+            <div className="work-search">
+              <Search size={16} aria-hidden="true"/>
+              <input ref={search} aria-label="搜索项目" placeholder="搜索项目" value={query}
+                onChange={e => setQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }}/>
+              {query && <button aria-label="清空搜索" onClick={() => { setQuery(''); search.current?.focus(); }}><X size={16}/></button>}
+            </div>
+            <div className="view-switch" role="group" aria-label="项目视图">
+              <button title="卡片视图" aria-label="卡片视图" aria-pressed={!list} onClick={() => setList(false)}><Grid2X2 size={17}/></button>
+              <button title="列表视图" aria-label="列表视图" aria-pressed={list} onClick={() => setList(true)}><List size={19}/></button>
+            </div>
           </div>
         </div>
+        <div className="work-tabs" role="group" aria-label="项目分类">
+          {(['全部', ...categories] as const).map(name => (
+            <button key={name} aria-pressed={category === name}
+              onClick={() => { setCategory(name); setExpanded(name === '全部'); }}>
+              {name}
+              {category === name && <motion.span layoutId="active-category" transition={{ type: 'spring', stiffness: 450, damping: 35 }}/>}
+            </button>
+          ))}
+        </div>
+        <p className="sr-only" role="status">找到 {results.length} 个项目，已展示 {visible.length} 个</p>
+        <div className={list ? 'work-list' : 'work-grid'} id="project-results">
+          {visible.map((item, index) => <Entry key={item.id} project={item} index={index}/>)}
+        </div>
+        {!visible.length && (
+          <div className="work-empty">
+            <SearchX size={30}/><p>当前分类下没有匹配的项目</p>
+            <button onClick={() => { setQuery(''); setCategory('全部'); search.current?.focus(); }}>重置筛选</button>
+          </div>
+        )}
+        {foldable && (
+          <button className="work-more" aria-expanded={expanded} aria-controls="project-results"
+            onClick={() => {
+              if (expanded) section.current?.scrollIntoView({ block: 'start' });
+              setExpanded(!expanded);
+            }}>
+            {expanded ? <>收起项目<ChevronUp size={17}/></> : <>查看全部 {PROJECTS.length} 个项目<ChevronDown size={17}/></>}
+          </button>
+        )}
       </div>
     </section>
   );

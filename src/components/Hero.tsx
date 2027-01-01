@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Github, Mail, ChevronDown, ChevronRight, Check, Edit3, X, Save, Sparkles, ShieldCheck } from 'lucide-react';
-import { SafeImage } from './SafeImage';
+import { ArrowRight, Github, Mail, ChevronDown, Check, Edit3, X, Save, Sparkles } from 'lucide-react';
+import Penguin from './Penguin';
+import { PROJECTS } from '../projects';
 import { useAuth } from '../context/AuthContext';
 import { useProfile, ProfileData } from '../context/ProfileContext';
 
@@ -10,7 +11,7 @@ const STATUS_PRESETS: { text: string; type: ProfileData['statusType']; colorClas
   { text: '正在寻找全职工作', type: 'fulltime', colorClass: 'bg-emerald-50 border-emerald-100 text-emerald-600', dotClass: 'bg-emerald-500' },
   { text: '实习中 · 开放交流', type: 'working', colorClass: 'bg-purple-50 border-purple-100 text-purple-600', dotClass: 'bg-purple-500' },
   { text: '在校学习 · 科研中', type: 'school', colorClass: 'bg-amber-50 border-amber-100 text-amber-600', dotClass: 'bg-amber-500' },
-  { text: '随时可入职 (2026届)', type: 'ready', colorClass: 'bg-blue-50 border-blue-100 text-blue-600', dotClass: 'bg-blue-500' },
+  { text: '随时可入职', type: 'ready', colorClass: 'bg-blue-50 border-blue-100 text-blue-600', dotClass: 'bg-blue-500' },
   { text: '开放项目合作与咨询', type: 'open', colorClass: 'bg-rose-50 border-rose-100 text-rose-600', dotClass: 'bg-rose-500' },
 ];
 
@@ -28,10 +29,10 @@ export default function Hero() {
     heroGreeting: profile.heroGreeting,
     heroTitle: profile.heroTitle,
     heroBio: profile.heroBio,
-    stat1Value: profile.heroStats[0]?.value || '3+',
+    stat1Value: profile.heroStats[0]?.value || '自动',
     stat1Label: profile.heroStats[0]?.label || '实习经历',
-    stat2Value: profile.heroStats[1]?.value || '2+',
-    stat2Label: profile.heroStats[1]?.label || 'AI 落地项目',
+    stat2Value: profile.heroStats[1]?.value || '自动',
+    stat2Label: profile.heroStats[1]?.label || 'AI 应用',
   });
 
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -83,29 +84,22 @@ export default function Hero() {
     dotClass: 'bg-indigo-500'
   };
 
-  return (
-    <section className="relative pt-32 pb-20 overflow-hidden bg-transparent">
-      {/* Background patterns */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
-        <motion.div 
-          animate={{ x: [0, 50, 0], y: [0, 30, 0] }}
-          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-indigo-50 rounded-full blur-3xl opacity-30" 
-        />
-        <motion.div 
-          animate={{ x: [0, -40, 0], y: [0, -20, 0] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute top-[20%] -right-[5%] w-[30%] h-[30%] bg-blue-50 rounded-full blur-3xl opacity-20" 
-        />
-      </div>
+  const stats = [
+    { label: '个人项目', value: PROJECTS.length },
+    ...profile.heroStats.map(stat => {
+      if (stat.value !== '自动') return stat;
+      if (stat.label === '实习经历') return { ...stat, value: profile.experiences.length };
+      if (stat.label === 'AI 应用') {
+        return { label: 'AI 应用', value: PROJECTS.filter(item => item.category === 'AI 应用').length };
+      }
+      return stat;
+    }),
+  ];
 
-      <div className="container mx-auto px-6 max-w-6xl">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
+  return (
+    <section className="intro" id="home">
+      <div className="site-width intro-layout">
+          <div className="intro-copy">
             {/* Status Badge + Admin Dropdown */}
             <div className="relative inline-block mb-6" ref={statusDropdownRef}>
               {isAdmin ? (
@@ -222,13 +216,10 @@ export default function Hero() {
             </div>
             
             <div className="relative group/title">
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 font-sans">
-                {profile.heroGreeting} <span className="text-indigo-600">{profile.heroTitle}</span>.
-              </h1>
-              
-              <p className="text-xl text-slate-600 mb-10 leading-relaxed max-w-xl">
-                {profile.heroBio}
-              </p>
+              <h1>{profile.heroGreeting}<span>{profile.heroTitle}<svg aria-hidden="true" viewBox="0 0 166 16" preserveAspectRatio="none">
+                <path d="M3 13 Q75 -2 162 5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="5" pathLength="1"/>
+              </svg></span>.</h1>
+              <p className="intro-bio">{profile.heroBio}</p>
 
               {isAdmin && (
                 <button
@@ -237,10 +228,10 @@ export default function Hero() {
                       heroGreeting: profile.heroGreeting,
                       heroTitle: profile.heroTitle,
                       heroBio: profile.heroBio,
-                      stat1Value: profile.heroStats[0]?.value || '3+',
+                      stat1Value: profile.heroStats[0]?.value || '自动',
                       stat1Label: profile.heroStats[0]?.label || '实习经历',
-                      stat2Value: profile.heroStats[1]?.value || '2+',
-                      stat2Label: profile.heroStats[1]?.label || 'AI 落地项目',
+                      stat2Value: profile.heroStats[1]?.value || '自动',
+                      stat2Label: profile.heroStats[1]?.label || 'AI 应用',
                     });
                     setIsHeroModalOpen(true);
                   }}
@@ -252,71 +243,18 @@ export default function Hero() {
               )}
             </div>
             
-            <div className="flex flex-wrap gap-4">
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                href="#projects"
-                className="px-8 py-4 bg-slate-900 text-white rounded-xl font-bold flex items-center gap-2 hover:bg-slate-800 transition-colors shadow-sm"
-              >
-                查看我的项目
-                <ArrowRight className="w-5 h-5" />
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                href="mailto:eren9523@foxmail.com"
-                className="px-8 py-4 bg-white text-slate-900 border border-slate-200 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-50 transition-colors shadow-sm"
-              >
-                联系我
-                <Mail className="w-5 h-5" />
-              </motion.a>
+            <div className="intro-actions">
+              <a href="#projects" className="intro-primary">查看我的项目<ArrowRight size={18}/></a>
+              <a href="mailto:eren9523@foxmail.com" className="intro-secondary"><Mail size={17}/>联系我</a>
+              <a className="intro-github" href="https://github.com/Eren9523" aria-label="邱鹏的 GitHub" target="_blank" rel="noopener noreferrer"><Github size={20}/></a>
             </div>
-
-            <div className="mt-12 flex items-center gap-8 border-t border-slate-100 pt-8">
-              {profile.heroStats.map((stat, idx) => (
-                <React.Fragment key={idx}>
-                  {idx > 0 && <div className="w-px h-10 bg-slate-200" />}
-                  <div>
-                    <h4 className="text-3xl font-extrabold text-slate-900">{stat.value}</h4>
-                    <p className="text-sm text-slate-500 font-medium">{stat.label}</p>
-                  </div>
-                </React.Fragment>
+            <dl className="intro-stats">
+              {stats.map(({ value, label }, index) => (
+                <div key={index}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative"
-          >
-            <div className="relative z-10 rounded-2xl overflow-hidden shadow-2xl border-8 border-white group">
-              <SafeImage 
-                src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1000" 
-                fallbackSrc="/logo-alt.png"
-                alt="Workspace & Profile" 
-                className="w-full aspect-[4/5] object-cover group-hover:scale-110 transition-transform duration-1000"
-              />
-              <div className="absolute inset-0 bg-indigo-600/10 mix-blend-multiply group-hover:bg-transparent transition-colors duration-500"></div>
-              
-              <div className="absolute bottom-6 left-6 right-6 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-lg">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-indigo-600 text-white rounded-lg">
-                    <ChevronRight className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h5 className="font-bold text-slate-900">MAIN PURSUIT</h5>
-                    <p className="text-xs text-slate-500 font-medium">Growth & AI Products</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Background decorative blob */}
-            <div className="absolute -inset-4 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-3xl blur-2xl opacity-10 -z-10 group-hover:opacity-20 transition-opacity"></div>
-          </motion.div>
-        </div>
+            </dl>
+          </div>
+          <Penguin />
       </div>
 
       {/* Hero Edit Modal (Admin Only) */}
@@ -403,7 +341,7 @@ export default function Hero() {
                     />
                     <input
                       type="text"
-                      placeholder="说明 (如 AI 落地项目)"
+                      placeholder="说明 (如 AI 应用)"
                       value={heroForm.stat2Label}
                       onChange={(e) => setHeroForm({ ...heroForm, stat2Label: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"
@@ -411,6 +349,7 @@ export default function Hero() {
                   </div>
                 </div>
 
+                <p className="text-xs text-slate-500">个人项目总数自动更新。「实习经历」和「AI 应用」的数值填「自动」时，页面会统计对应条目。自定义说明请同时填写数值。</p>
                 <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
                   <button
                     type="button"

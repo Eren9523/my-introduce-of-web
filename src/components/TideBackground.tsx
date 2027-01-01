@@ -72,7 +72,7 @@ const TideBackground: React.FC = () => {
           const dy = mouse.y - this.y;
           const distance = Math.sqrt(dx * dx + dy * dy);
           
-          if (distance < mouse.radius) {
+          if (distance > 0 && distance < mouse.radius) {
             const forceDirectionX = dx / distance;
             const forceDirectionY = dy / distance;
             
@@ -150,6 +150,8 @@ const TideBackground: React.FC = () => {
 
     init();
 
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
     let animationFrameId: number;
     let time = 0;
     let lastScrollY = window.scrollY;
@@ -170,15 +172,28 @@ const TideBackground: React.FC = () => {
         particles[i].draw();
       }
 
-      animationFrameId = requestAnimationFrame(animate);
+      if (visible && !reduced.matches) animationFrameId = requestAnimationFrame(animate);
     };
 
-    animate();
+    const restart = () => {
+      cancelAnimationFrame(animationFrameId);
+      if (visible) {
+        lastScrollY = window.scrollY;
+        animate();
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      restart();
+    });
+    observer.observe(canvas);
+    reduced.addEventListener('change', restart);
 
     const handleResize = () => {
       width = canvas.width = parent.clientWidth;
       height = canvas.height = parent.clientHeight;
       init();
+      restart();
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -197,6 +212,8 @@ const TideBackground: React.FC = () => {
     parent.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
+      observer.disconnect();
+      reduced.removeEventListener('change', restart);
       window.removeEventListener('resize', handleResize);
       parent.removeEventListener('mousemove', handleMouseMove);
       parent.removeEventListener('mouseleave', handleMouseLeave);

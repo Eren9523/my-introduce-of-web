@@ -353,7 +353,7 @@ export default function WebAgentChat() {
                 <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center shadow-sm ${
                   msg.role === 'user' ? 'bg-white text-slate-600' : 'bg-indigo-600 text-white'
                 }`}>
-                  {msg.role === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+                  {msg.role === 'user' ? <UserIcon className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
                 </div>
                 <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm ${
                   msg.role === 'user' 

@@ -235,7 +235,7 @@ export default function About() {
                        {edu.school}
                      </h4>
                    )}
-                   <p className="text-slate-600 font-medium mb-2">{edu.degree} · {edu.major} · GPA: {edu.gpa}</p>
+                   <p className="text-slate-600 font-medium mb-2">{[edu.degree, edu.major, edu.gpa && `GPA ${edu.gpa}`].filter(Boolean).join(' · ')}</p>
                    <div className="flex flex-wrap gap-2">
                      {edu.details.map((detail, i) => (
                        <span key={i} className="text-xs bg-slate-50 text-slate-500 px-3 py-1 rounded-full border border-slate-100 hover:bg-white hover:shadow-sm transition-all">

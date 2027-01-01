@@ -62,7 +62,7 @@ export function AuthModal() {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-        <motion.div
+        <motion.div role="dialog" aria-modal="true" aria-label="账户"
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -73,7 +73,7 @@ export function AuthModal() {
 
           {/* Close button */}
           <button
-            onClick={closeAuthModal}
+            aria-label="关闭账户窗口" onClick={closeAuthModal}
             className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
@@ -83,7 +83,7 @@ export function AuthModal() {
           <div className="flex items-center gap-3 mb-6">
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 p-1 flex items-center justify-center shadow-inner">
               <SafeImage
-                src="/logo.png"
+                src="/portfolio/logo.webp"
                 fallbackSrc="/logo-alt.png"
                 alt="Logo"
                 className="w-full h-full object-cover rounded-xl"
@@ -109,7 +109,7 @@ export function AuthModal() {
           <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
             <button
               type="button"
-              onClick={() => { setAuthModalMode('login'); setError(''); }}
+              onClick={() => { openAuthModal('login'); setError(''); }}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                 authModalMode === 'login'
                   ? 'bg-white text-indigo-600 shadow-sm'
@@ -121,7 +121,7 @@ export function AuthModal() {
             </button>
             <button
               type="button"
-              onClick={() => { setAuthModalMode('register'); setError(''); }}
+              onClick={() => { openAuthModal('register'); setError(''); }}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                 authModalMode === 'register'
                   ? 'bg-white text-indigo-600 shadow-sm'
@@ -223,7 +223,7 @@ export function AuthModal() {
             {authModalMode === 'login' ? (
               <button
                 type="button"
-                onClick={() => setAuthModalMode('register')}
+                onClick={() => openAuthModal('register')}
                 className="text-indigo-600 hover:underline font-bold"
               >
                 没有账号？去注册
@@ -231,7 +231,7 @@ export function AuthModal() {
             ) : (
               <button
                 type="button"
-                onClick={() => setAuthModalMode('login')}
+                onClick={() => openAuthModal('login')}
                 className="text-indigo-600 hover:underline font-bold"
               >
                 已有账号？去登录

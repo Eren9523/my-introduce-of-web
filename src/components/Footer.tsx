@@ -28,7 +28,7 @@ export default function Footer() {
           </div>
           
           <div className="text-left md:text-right">
-            <p className="text-sm font-medium text-slate-500">© 2026 邱鹏 (Qiu Peng)</p>
+            <p className="text-sm font-medium text-slate-500">© {new Date().getFullYear()} 邱鹏 (Qiu Peng)</p>
             <p className="text-xs text-slate-400 mt-1 italic">为成长、探索以及创造更酷的事物而努力。</p>
           </div>
         </div>

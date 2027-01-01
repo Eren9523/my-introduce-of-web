@@ -6,7 +6,17 @@ import { SafeImage } from './SafeImage';
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../context/ProfileContext';
 
+const navLinks = [
+  { name: '个人项目', href: '#projects' },
+  { name: '关于我', href: '#about' },
+  { name: '实习经历', href: '#experience' },
+  { name: '荣誉墙', href: '#honor-wall' },
+  { name: '探索生活', href: '#life' },
+  { name: '笔记本', href: '#notebook' }
+];
+
 export function Navbar() {
+  const [active, setActive] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
@@ -23,9 +33,26 @@ export function Navbar() {
   });
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    if (window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    }
+    const sections = navLinks.map(link => document.getElementById(link.href.slice(1)));
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      const current = sections.find(el => {
+        const rect = el?.getBoundingClientRect();
+        return rect && rect.top <= 145 && rect.bottom > 145;
+      });
+      setActive(current ? '#' + current.id : '');
+    };
+    handleScroll();
+    const resize = new ResizeObserver(handleScroll);
+    sections.forEach(el => { if (el) resize.observe(el); });
     window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      resize.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -38,31 +65,22 @@ export function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const navLinks = [
-    { name: '关于我', href: '#about' },
-    { name: '个人项目', href: '#projects' },
-    { name: '实习经历', href: '#experience' },
-    { name: '个人荣誉墙', href: '#honor-wall' },
-    { name: '探索生活', href: '#life' },
-    { name: '个人笔记本', href: '#notebook' }
-  ];
-
   return (
     <header 
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? 'bg-white/85 backdrop-blur-md border-b border-slate-200 py-3.5 shadow-sm' : 'bg-transparent py-5'
+      className={`station-nav fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled || isMobileMenuOpen ? 'bg-white/85 backdrop-blur-md border-b border-slate-200 py-3.5 shadow-sm' : 'bg-transparent py-5'
       }`}
     >
       <div className="container mx-auto px-6 max-w-6xl flex justify-between items-center">
         {/* Brand */}
         <motion.a 
-          href="/" 
+          href="#home" onClick={() => setIsMobileMenuOpen(false)}
           className="flex items-center gap-3 group"
           whileHover={{ scale: 1.02 }}
         >
           <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm border border-slate-200/80 bg-white flex items-center justify-center p-0.5 group-hover:border-indigo-400 group-hover:shadow-md group-hover:shadow-indigo-100 transition-all duration-300">
             <SafeImage 
-              src="/logo.png" 
+              src="/portfolio/logo.webp"
               fallbackSrc="/logo-alt.png"
               alt="企鹅站台 Logo" 
               className="w-full h-full object-cover rounded-lg"
@@ -74,9 +92,6 @@ export function Navbar() {
               <span className="text-xl font-black tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
                 企鹅站台
               </span>
-              <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100">
-                QP
-              </span>
             </div>
             <span className="text-[10px] text-slate-400 font-medium tracking-wider leading-none mt-0.5">
               Qiu Peng Space
@@ -85,12 +100,13 @@ export function Navbar() {
         </motion.a>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-7">
+        <nav className="hidden lg:flex items-center gap-7">
           {navLinks.map(link => (
             <a 
               key={link.name} 
               href={link.href}
-              className="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors tracking-tight"
+              aria-current={active === link.href ? 'location' : undefined}
+              className="nav-item text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors"
             >
               {link.name}
             </a>
@@ -99,7 +115,7 @@ export function Navbar() {
           {/* Contact button */}
           <a 
             href="mailto:eren9523@foxmail.com"
-            className="px-3.5 py-1.5 bg-white/40 hover:bg-white/80 backdrop-blur-xl text-slate-700 hover:text-slate-900 text-xs font-bold rounded-full transition-all border border-white/60 hover:border-slate-300 shadow-[0_2px_12px_rgba(0,0,0,0.03)]"
+            className="nav-mail px-3.5 py-1.5 bg-white/40 hover:bg-white/80 backdrop-blur-xl text-slate-700 hover:text-slate-900 text-xs font-bold rounded-full transition-all border border-white/60 hover:border-slate-300 shadow-[0_2px_12px_rgba(0,0,0,0.03)]"
           >
             联系我
           </a>
@@ -183,7 +199,7 @@ export function Navbar() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => openAuthModal('login')}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white/15 hover:bg-white/35 backdrop-blur-xl border border-white/40 hover:border-white/70 text-slate-700 hover:text-indigo-600 text-xs font-bold rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.7)] transition-all duration-200"
+              className="nav-signin flex items-center gap-1.5 px-3.5 py-1.5 bg-white/15 hover:bg-white/35 backdrop-blur-xl border border-white/40 hover:border-white/70 text-slate-700 hover:text-indigo-600 text-xs font-bold rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.7)] transition-all duration-200"
             >
               <LogIn className="w-3.5 h-3.5 text-indigo-600" />
               登录
@@ -192,7 +208,7 @@ export function Navbar() {
         </nav>
 
         {/* Mobile Menu Button */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2">
           {!isLoggedIn && (
             <button
               onClick={() => openAuthModal('login')}
@@ -202,6 +218,7 @@ export function Navbar() {
             </button>
           )}
           <button 
+            aria-label={isMobileMenuOpen ? '关闭菜单' : '打开菜单'} aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="p-2 text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
           >
@@ -217,7 +234,7 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white/95 backdrop-blur-lg border-b border-slate-200 px-6 py-4 space-y-3"
+            className="lg:hidden bg-white/95 backdrop-blur-lg border-b border-slate-200 px-6 py-4 space-y-3"
           >
             {navLinks.map(link => (
               <a
